@@ -1,0 +1,29 @@
+name: Daily listings sync
+
+on:
+  schedule:
+    - cron: "47 0 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: listings-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.ref_name == github.event.repository.default_branch && vars.LISTINGS_SYNC_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+
+    steps:
+      - name: Trigger backend sync
+        env:
+          SYNC_TRIGGER_TOKEN: ${{ secrets.SYNC_TRIGGER_TOKEN }}
+        run: |
+          test -n "$SYNC_TRIGGER_TOKEN"
+          curl --fail-with-body --silent --show-error --proto '=https' --max-time 30 \
+            --request POST \
+            --header "Authorization: Bearer $SYNC_TRIGGER_TOKEN" \
+            "https://tragic-kiley-careerondoor-df5efea5.koyeb.app/api/internal/listings/sync"
